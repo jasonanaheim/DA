@@ -5,14 +5,29 @@ const vm = require('vm');
 const source = fs.readFileSync('javascript/analytics.js', 'utf8');
 new Function(source);
 
-const pages = ['index.html', 'html/pricing.html', 'html/gallery.html',
-  'html/aboutus.html', 'html/contact.html', 'html/faq.html'];
+const bookingUrl = 'https://book.squareup.com/appointments/44gms204616cty/location/LER7N49PR71JM/services';
+const linkCounts = {
+  'index.html': 9,
+  'html/pricing.html': 6,
+  'html/gallery.html': 2,
+  'html/aboutus.html': 2,
+  'html/contact.html': 3,
+  'html/faq.html': 3,
+  'html/booknow.html': 2,
+};
+const pages = Object.keys(linkCounts);
+function bookingLinks(markup) {
+  return markup.split('href="' + bookingUrl + '"').length - 1;
+}
+assert.strictEqual(bookingLinks(fs.readFileSync('javascript/site-header.js', 'utf8')), 1);
 for (const file of pages) {
   const html = fs.readFileSync(file, 'utf8');
+  assert.strictEqual(bookingLinks(html), linkCounts[file], file);
+  assert(html.includes('<site-header'), file + ': shared booking link');
   assert(html.includes('analytics.css?v=20260903-1'), file + ': consent CSS');
   assert(html.includes('analytics.js?v=20260903-1'), file + ': analytics script');
 }
-assert(!fs.readFileSync('html/booknow.html', 'utf8').includes('analytics.js'), 'legacy route excluded');
+
 assert(!/FormData|querySelector\([^)]*(?:email|number|carDetails|hearAbout|message)/.test(source),
   'analytics does not inspect form fields');
 
@@ -69,7 +84,7 @@ undecided.context.daAnalytics.track('book_now_click', { placement: 'hero', booki
 assert.strictEqual(undecided.context.dataLayer.length, 4);
 const bookingAnchor = {
   tagName: 'A',
-  getAttribute: () => 'https://book.squareup.com/appointments/44gms204616cty/location/LER7N49PR71JM/services',
+  getAttribute: () => bookingUrl,
   closest: () => null,
 };
 undecided.listeners.click({ composedPath: () => [bookingAnchor, { tagName: 'SITE-HEADER' }] });
@@ -88,4 +103,41 @@ const accepted = run('accepted');
 assert.strictEqual(accepted.appendedScripts.length, 1, 'saved acceptance loads once');
 assert(accepted.elements.some(x => x.className === 'analytics-choices'), 'preference can be reopened');
 
-console.log('PASS: consent gating, saved choices, one-time GA4 load, bounded shared markup.');
+for (const file of pages) {
+  const state = run();
+  state.context.location.pathname = '/' + file;
+  const isHome = file === 'index.html';
+  const cardClass = isHome ? '.menu-row' : '.package-card';
+  const card = isHome || file === 'html/pricing.html' ? {
+    querySelector: selector => selector.split(', ').includes(isHome ? '.menu-title' : 'h3')
+      ? { textContent: 'Wash & Wax Detail' } : null,
+  } : null;
+  const anchor = {
+    ...bookingAnchor,
+    closest: selector => selector.split(', ').includes(cardClass) ? card : null,
+  };
+  const click = () => state.listeners.click({ composedPath: () => [anchor] });
+  click();
+  assert.strictEqual(state.context.dataLayer, undefined);
+  state.elements[0].accept.listeners.click();
+  click();
+  state.elements[0].decline.listeners.click();
+  click();
+  const events = state.context.dataLayer.filter(entry => entry[0] === 'event');
+  assert.strictEqual(events.length, 1);
+  assert.strictEqual(events[0][1], 'book_now_click');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(events[0][2])), {
+    page_path: isHome ? '/' : '/' + file,
+    placement: card ? 'package' : 'body',
+    booking_provider: 'square',
+    ...(card ? { package_key: 'wash_wax_detail' } : {}),
+  });
+
+  state.context.location.pathname = '/' + file.replace(/\.html$/, '');
+  state.elements[0].accept.listeners.click();
+  click();
+  const last = state.context.dataLayer.at(-1);
+  assert.strictEqual(last[2].page_path, isHome ? '/' : '/' + file);
+}
+
+console.log('PASS: consent gating, saved choices, GA4 load, Square routes and package attribution.');

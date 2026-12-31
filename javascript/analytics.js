@@ -25,9 +25,11 @@
     const path = location.pathname.replace(/\/index\.html$/, '/') || '/';
     const known = new Set([
       '/', '/html/pricing.html', '/html/gallery.html', '/html/aboutus.html',
-      '/html/contact.html', '/html/faq.html',
+      '/html/contact.html', '/html/faq.html', '/html/booknow.html',
     ]);
-    return known.has(path) ? path : '/';
+    if (known.has(path)) return path;
+    const alias = path.replace(/\/$/, '') + '.html';
+    return known.has(alias) ? alias : '/';
   }
 
   function gtag() {
@@ -74,6 +76,8 @@
 
   window.daAnalytics = Object.freeze({ track });
 
+  const packageSelector = '.menu-row, .package-card';
+
   function placement(anchor, path) {
     if (path.some(node => node && node.tagName === 'SITE-HEADER')) return 'header';
     if (anchor.closest('.site-nav-fallback')) return 'fallback';
@@ -81,7 +85,7 @@
     if (anchor.closest('#sticky-cta')) return 'sticky';
     if (anchor.closest('.hero, .hero-buttons')) return 'hero';
     if (anchor.closest('.step')) return 'process';
-    if (anchor.closest('.menu-item, .package-card')) return 'package';
+    if (anchor.closest(packageSelector)) return 'package';
     if (anchor.closest('.final-cta, .about-cta, .gallery-cta, .number')) return 'final';
     return 'body';
   }
@@ -93,8 +97,8 @@
     const href = anchor.getAttribute('href') || '';
     const where = placement(anchor, path);
     if (href === 'https://book.squareup.com/appointments/44gms204616cty/location/LER7N49PR71JM/services') {
-      const card = anchor.closest('.menu-item, .package-card');
-      const heading = card && card.querySelector('h3');
+      const card = anchor.closest(packageSelector);
+      const heading = card && card.querySelector('.menu-title, h3');
       const properties = { placement: where, booking_provider: 'square' };
       if (heading) properties.package_key = heading.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
       track('book_now_click', properties);

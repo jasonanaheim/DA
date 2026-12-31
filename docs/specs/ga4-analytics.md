@@ -39,3 +39,16 @@ No analytics target or historical baseline is invented. No commit, push, deploy 
 PASS: `node tests/analytics.cjs` verifies no script/data layer before consent, saved decline remains off, saved/active acceptance loads one GA4 script, exact public ID/config sequence, reopen control, header booking event count and bounded payload. `node tests/contact-form.cjs` verifies hosted accepted submissions emit one attempt and one `unknown` result while all existing transport/error/input-preservation cases pass. SEO tests, JavaScript syntax and `git diff --check` pass. Static scan confirms the shared assets appear on exactly six marketing pages and not legacy Book Now.
 
 PASS: real-browser QA at 390×844 and 1280×800. The consent panel and persistent Privacy choices control render without horizontal overflow; decline persists; reopening the panel moves focus to the appropriate choice; acceptance persists and closes the panel. Localhost correctly makes no Google request. The only observed console error was the pre-existing missing `/favicon.ico`, which is unrelated to analytics. Production verification confirmed pre-consent blocking, post-consent tag loading, successful `page_view` delivery, and persistence after reload. GA4 Realtime/Test installation, Enhanced Measurement dashboard settings, CSP/ad-blocker behavior and reporting remain NOT VERIFIED. No real form, phone, email or booking action was created during tests.
+
+## Square click coverage follow-up, December 31, 2026 (supersedes original scope and event provider)
+
+The October migration replaced the legacy embed with a direct link. The page now covers its header,
+fallback and main action with the existing consent UI and normalized route. The tracker normalizes live extensionless aliases to the same allowlisted HTML routes. It corrects
+the four Home package placements and keys in javascript/analytics.js.
+Local Chrome checks with intercepted traffic confirmed each Square anchor queues exactly
+one book_now_click with its route, placement and booking_provider=square after acceptance, zero
+before acceptance or after decline, including reload. The 34 anchors include 7 normally hidden
+fallback links, which require analytics JavaScript to run. Tests cover 320, 390,
+768 and 1280px, including mobile and desktop comparisons of the new notice.
+The data layer proves enqueueing only. Delivery, account settings, completion
+and revenue are unverified. No provider, destination or account changes.
