@@ -15,6 +15,15 @@ Exclude redirects, deployment, search account changes and unverified business fa
 This supersedes the [activation draft](../docs/specs/seo-domain-activation.md)
 and the dated inventory below. Revert the change together if discovery URLs fail.
 
+### Consent overlap repair
+
+Independent QA found that the longer heading pushed the Call label behind the
+consent panel at 1280 × 900. The homepage now reserves room for the open panel
+in css/styleindex.css and requests the updated CSS in index.html. The county,
+phone links, booking and consent behavior are unchanged. Both buttons cleared
+the panel at scroll zero across 38 Chrome viewport sizes including 320 × 568
+and 1280 × 900. Declining consent kept the panel hidden on reload.
+
 Baseline: 2026-09-02; source: all seven HTML files, shared header, CSS asset references, README, tracked-file inventory.
 
 ## Purpose
