@@ -1,6 +1,19 @@
 # SEO
 
-Implementation update: [SEO preparation](../docs/specs/seo-preparation.md) records the approved domain-independent changes and privacy correction. [Domain activation](../docs/specs/seo-domain-activation.md) holds inactive URL/crawler drafts until the domain is connected. The baseline below predates this work.
+## Week 1 implementation · 2026-12-31
+
+Help Orange County customers find and share the site. Use the verified www host
+for canonical and social tags on index.html and all six pages under html/.
+Use the existing gallery2.jpg photo. Add Orange County to the home H1,
+describe the mobile AutoWash business and its four pricing packages in JSON-LD,
+and clarify the booking title and sharing description. Add root robots.txt and sitemap.xml for the six
+marketing pages. Keep legacy booking out of the sitemap pending a lifecycle decision.
+
+Extend tests/seo.cjs, check live destinations and local XML, compare mobile and
+desktop layouts, and preserve booking links, analytics, design and forms.
+Exclude redirects, deployment, search account changes and unverified business facts.
+This supersedes the [activation draft](../docs/specs/seo-domain-activation.md)
+and the dated inventory below. Revert the change together if discovery URLs fail.
 
 Baseline: 2026-09-02; source: all seven HTML files, shared header, CSS asset references, README, tracked-file inventory.
 
