@@ -97,3 +97,16 @@ notice stayed visible after placeholder navigation and every footer link passed
 keyboard hit testing. Run `node tests/browser/booking-consent.cjs` with Chrome,
 Playwright available to Node, and the root served on port 8000 (or set PORT).
 The four Node suites and the 34-link intercepted consent matrix also passed.
+
+### Bidirectional keyboard follow-up after PR 7
+
+Retain the updated phone header and both analytics assets on Book Now. Reserve
+space above focused links for the fixed header and compact the open notice on
+short screens in css/analytics.css. Update tests/browser/booking-consent.cjs to
+traverse the new phone links, check every footer link both ways and keep the
+first-click checks. No changes to contact details, tracking or destinations.
+
+Chrome verified all 11 footer links using Tab and Shift+Tab from the consent
+controls at 320×568, 390×844, 667×375, 844×390, 932×430, 1280×600 and 1280×800.
+Each first click on Accept or Decline persisted. All four Node suites and the
+34-link intercepted consent matrix passed after integrating main at cb9276a.

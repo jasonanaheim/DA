@@ -18,15 +18,29 @@ async function check(browser, width, height, choice) {
       return rect.top >= 0 && rect.bottom <= window.innerHeight;
     }), 'notice remains visible after placeholder navigation');
     await page.locator('.bookNowContainer a').focus();
-    for (let i = 0; i < count; i++) {
-      await page.keyboard.press('Tab');
-      const visible = await links.nth(i).evaluate(link => {
-        const rect = link.getBoundingClientRect();
-        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-        return document.activeElement === link && link.contains(hit);
-      });
-      assert(visible, width + ': covered footer link ' + i);
+    // Phone links precede the footer. Walk the actual tab order in both directions.
+    for (const key of ['Tab', 'Shift+Tab']) {
+      if (key === 'Shift+Tab') {
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        assert(await notice.locator('.analytics-consent__decline:focus').count());
+      }
+      let checked = 0;
+      for (let step = 0; step < count + 10 && checked < count; step++) {
+        await page.keyboard.press(key);
+        if (!await page.locator('footer a:focus').count()) continue;
+        const index = key === 'Tab' ? checked : count - 1 - checked;
+        const visible = await links.nth(index).evaluate(link => {
+          const rect = link.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          return document.activeElement === link && link.contains(hit);
+        });
+        assert(visible, width + '×' + height + ' ' + key + ': covered footer link ' + index);
+        checked++;
+      }
+      assert.equal(checked, count, key + ': incomplete footer traversal');
     }
+    await links.last().focus();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const button = page.locator('.analytics-consent__' + choice);
     const rect = await button.boundingBox();
@@ -43,7 +57,9 @@ async function check(browser, width, height, choice) {
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
-    for (const [width, height] of [[1280, 800], [320, 568], [390, 844]]) {
+    for (const [width, height] of [
+      [320, 568], [390, 844], [667, 375], [844, 390], [932, 430], [1280, 600], [1280, 800],
+    ]) {
       for (const choice of ['accept', 'decline']) {
         await check(browser, width, height, choice);
         console.log('PASS', width, height, choice);
