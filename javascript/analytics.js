@@ -13,13 +13,20 @@
   let enabled = false;
   let loaded = false;
   let panel;
+  let pageChoice;
 
   function preference() {
+    if (pageChoice) return pageChoice;
     try { return localStorage.getItem(preferenceKey); } catch (_) { return null; }
   }
 
   function savePreference(value) {
-    try { localStorage.setItem(preferenceKey, value); } catch (_) { /* Choice applies for this page only. */ }
+    try {
+      localStorage.setItem(preferenceKey, value);
+      pageChoice = undefined;
+    } catch (_) {
+      pageChoice = value;
+    }
   }
 
   function pagePath() {
@@ -75,6 +82,8 @@
   }
 
   function track(name, properties = {}) {
+    // Storage events are asynchronous. Respect a withdrawal even before delivery.
+    if (enabled && preference() !== 'accepted') disableAnalytics();
     if (!enabled || !loaded || !window.dataLayer) return;
     try {
       gtag('event', name, { page_path: pagePath(), ...properties });
@@ -142,6 +151,18 @@
     document.body.append(button);
   }
 
+  function syncConsent() {
+    const saved = preference();
+    if (saved === 'accepted' && !enabled) loadAnalytics();
+    if (saved !== 'accepted' && enabled) disableAnalytics();
+    if (saved === 'accepted' || saved === 'declined') {
+      closePanel();
+      renderChoicesButton();
+    } else {
+      panel.hidden = false;
+    }
+  }
+
   function renderConsent() {
     panel = document.createElement('section');
     panel.className = 'analytics-consent';
@@ -150,9 +171,15 @@
     panel.querySelector('.analytics-consent__accept').addEventListener('click', () => choose('accepted'));
     panel.querySelector('.analytics-consent__decline').addEventListener('click', () => choose('declined'));
     document.body.append(panel);
-    const saved = preference();
-    if (saved === 'accepted') { loadAnalytics(); closePanel(); renderChoicesButton(); }
-    else if (saved === 'declined') { disableAnalytics(); closePanel(); renderChoicesButton(); }
+    syncConsent();
+    window.addEventListener('storage', event => {
+      if (event.key !== preferenceKey && event.key !== null) return;
+      pageChoice = undefined;
+      syncConsent();
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) syncConsent();
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderConsent, { once: true });

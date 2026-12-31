@@ -74,6 +74,7 @@ function run(saved) {
   };
   const context = {
     document,
+    addEventListener(type, fn) { listeners[type] = fn; },
     location: { protocol: 'https:', hostname: 'doubleadetailing.netlify.app', pathname: '/' },
     localStorage: { getItem: key => store.get(key) || null, setItem: (key, value) => store.set(key, value) },
     console,
@@ -120,6 +121,47 @@ assert.deepStrictEqual(Array.from(layer.at(-1)).slice(0, 2), ['consent', 'update
 assert.strictEqual(layer.at(-1)[2].analytics_storage, 'granted');
 assert.strictEqual(undecided.appendedScripts.length, 1);
 assert.strictEqual(layer.filter(entry => entry[0] === 'config').length, 1);
+
+const otherTab = run('accepted');
+const consentKey = 'da_analytics_consent_v1';
+const clickSquare = () => otherTab.listeners.click({ composedPath: () => [bookingAnchor] });
+otherTab.store.set(consentKey, 'declined');
+clickSquare(); // A click can run before the queued storage event.
+assert.strictEqual(otherTab.context[disableKey], true);
+assert.strictEqual(otherTab.context.dataLayer.at(-1)[2].analytics_storage, 'denied');
+assert.strictEqual(otherTab.context.dataLayer.filter(e => e[0] === 'event').length, 0);
+otherTab.store.set(consentKey, 'accepted');
+otherTab.listeners.storage({ key: consentKey });
+assert.strictEqual(otherTab.context[disableKey], false);
+clickSquare();
+assert.strictEqual(otherTab.context.dataLayer.at(-1)[1], 'book_now_click');
+otherTab.store.set(consentKey, 'declined');
+otherTab.listeners.storage({ key: consentKey });
+assert.strictEqual(otherTab.context[disableKey], true);
+clickSquare();
+assert.strictEqual(otherTab.context.dataLayer.filter(e => e[0] === 'event').length, 1);
+assert.strictEqual(otherTab.appendedScripts.length, 1);
+
+otherTab.store.set(consentKey, 'accepted');
+otherTab.listeners.pageshow({ persisted: true });
+assert.strictEqual(otherTab.context[disableKey], false);
+otherTab.store.clear();
+otherTab.listeners.storage({ key: null });
+assert.strictEqual(otherTab.context[disableKey], true);
+assert.strictEqual(otherTab.elements[0].hidden, false);
+
+const privatePage = run();
+privatePage.context.localStorage.setItem = () => { throw new Error('Storage blocked'); };
+privatePage.elements[0].accept.listeners.click();
+privatePage.listeners.click({ composedPath: () => [bookingAnchor] });
+assert.strictEqual(privatePage.context.dataLayer.at(-1)[1], 'book_now_click');
+privatePage.elements[0].decline.listeners.click();
+assert.strictEqual(privatePage.context[disableKey], true);
+
+const bookingPage = fs.readFileSync('html/booknow.html', 'utf8');
+assert(/class="bookNowContainer"[\s\S]*<footer/.test(bookingPage));
+assert(/\.bookNowContainer ~ footer:focus-within ~ \.analytics-consent\s*\{[^}]*position: static/.test(
+  fs.readFileSync('css/analytics.css', 'utf8')), 'notice flows after focused booking footer');
 
 const declined = run('declined');
 assert.strictEqual(declined.appendedScripts.length, 0, 'saved decline stays off');

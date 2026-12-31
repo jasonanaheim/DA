@@ -51,3 +51,9 @@
 @media (prefers-reduced-motion:reduce) {
   .analytics-consent *, .analytics-choices { transition: none !important; }
 }
+
+/* Keep the notice in reading order while navigating the Book Now footer. */
+.bookNowContainer ~ footer:focus-within ~ .analytics-consent {
+  position: static;
+  margin: 12px auto;
+}

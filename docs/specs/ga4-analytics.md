@@ -66,3 +66,19 @@ Withdrawal set the [Google tag opt-out flag](https://developers.google.com/tag-p
 and queued denied. Reacceptance cleared the flag, queued granted and restored
 one event per click with a single config. All four Node checks passed. In-memory
 renames of menu-row, menu-title and package-card each failed the markup check.
+
+### Cross-tab consent and keyboard focus follow-up
+
+Synchronize javascript/analytics.js with same-origin preference changes, including
+withdrawal before the next queued click and restoration without duplicate setup.
+Keep page-only choices when storage is unavailable. In css/analytics.css, keep
+the Book Now footer keyboard stops clear of the open notice. Cover both cases
+in tests/analytics.cjs and verify in two browser tabs and at 320×568, 390×844
+and desktop. No contact, booking destination or account changes.
+
+Verified in Chrome with the tag and Square navigation intercepted. At all three
+sizes the second tab queued zero booking events after withdrawal and one after
+reacceptance. All eleven Book Now footer links passed keyboard focus hit tests
+with the notice in normal flow, followed by the Accept control. All 34 anchors
+passed the eight consent and navigation states. All four Node suites passed.
+The existing icon CSS 404 and directory script error remain outside this change.
