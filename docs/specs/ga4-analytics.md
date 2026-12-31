@@ -82,3 +82,18 @@ reacceptance. All eleven Book Now footer links passed keyboard focus hit tests
 with the notice in normal flow, followed by the Accept control. All 34 anchors
 passed the eight consent and navigation states. All four Node suites passed.
 The existing icon CSS 404 and directory script error remain outside this change.
+
+### Fixed notice follow-up
+
+Keep the Book Now notice fixed during footer focus. Reserve space while it is
+open in css/analytics.css and javascript/analytics.js so keyboard focus remains
+visible. Replace the obsolete in-flow assertion in tests/analytics.cjs with a
+browser regression check for footer navigation and the first pointer activation
+of each choice at 320×568 and 1280×800. Preserve consent semantics and links.
+
+Both first clicks failed on bca23c9 at 1280×800. With the fixed notice, both
+choices persisted on the first click at 320×568, 390×844 and 1280×800. The
+notice stayed visible after placeholder navigation and every footer link passed
+keyboard hit testing. Run `node tests/browser/booking-consent.cjs` with Chrome,
+Playwright available to Node, and the root served on port 8000 (or set PORT).
+The four Node suites and the 34-link intercepted consent matrix also passed.

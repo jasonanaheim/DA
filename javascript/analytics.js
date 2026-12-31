@@ -172,6 +172,13 @@
     panel.querySelector('.analytics-consent__decline').addEventListener('click', () => choose('declined'));
     document.body.append(panel);
     syncConsent();
+    if (document.querySelector('.bookNowContainer') && window.ResizeObserver) {
+      new ResizeObserver(() => {
+        if (panel.hidden) return;
+        const space = panel.offsetHeight + parseFloat(getComputedStyle(panel).bottom) + 12;
+        document.documentElement.style.setProperty('--booking-consent-space', space + 'px');
+      }).observe(panel);
+    }
     window.addEventListener('storage', event => {
       if (event.key !== preferenceKey && event.key !== null) return;
       pageChoice = undefined;

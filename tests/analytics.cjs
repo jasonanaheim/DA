@@ -158,11 +158,6 @@ assert.strictEqual(privatePage.context.dataLayer.at(-1)[1], 'book_now_click');
 privatePage.elements[0].decline.listeners.click();
 assert.strictEqual(privatePage.context[disableKey], true);
 
-const bookingPage = fs.readFileSync('html/booknow.html', 'utf8');
-assert(/class="bookNowContainer"[\s\S]*<footer/.test(bookingPage));
-assert(/\.bookNowContainer ~ footer:focus-within ~ \.analytics-consent\s*\{[^}]*position: static/.test(
-  fs.readFileSync('css/analytics.css', 'utf8')), 'notice flows after focused booking footer');
-
 const declined = run('declined');
 assert.strictEqual(declined.appendedScripts.length, 0, 'saved decline stays off');
 declined.context.daAnalytics.track('contact_click', { method: 'phone', placement: 'header' });

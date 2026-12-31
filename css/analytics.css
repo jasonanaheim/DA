@@ -52,8 +52,8 @@
   .analytics-consent *, .analytics-choices { transition: none !important; }
 }
 
-/* Keep the notice in reading order while navigating the Book Now footer. */
-.bookNowContainer ~ footer:focus-within ~ .analytics-consent {
-  position: static;
-  margin: 12px auto;
+/* Reserve room for the fixed notice without moving it when footer focus changes. */
+html:has(.bookNowContainer ~ .analytics-consent:not([hidden])) {
+  padding-bottom: var(--booking-consent-space, 19rem);
+  scroll-padding-bottom: var(--booking-consent-space, 19rem);
 }
