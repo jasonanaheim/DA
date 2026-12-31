@@ -24,6 +24,14 @@ phone links, booking and consent behavior are unchanged. Both buttons cleared
 the panel at scroll zero across 38 Chrome viewport sizes including 320 × 568
 and 1280 × 900. Declining consent kept the panel hidden on reload.
 
+The short-screen retest exposed further overlap. The homepage now uses a
+compact consent panel and scroll padding on screens at least 500px wide and
+under 600px tall. At 568 × 320 and 844 × 390, scrolling or tabbing brings both
+links clear of the panel. At 667 × 375 and 1280 × 540 both are clear on load.
+Hero spacing now applies regardless of consent state. In six Chrome viewports
+the heading, lead and buttons held their positions before the deferred script
+ran, with consent open, after dismissal and on reload with a saved choice.
+
 Baseline: 2026-09-02; source: all seven HTML files, shared header, CSS asset references, README, tracked-file inventory.
 
 ## Purpose
