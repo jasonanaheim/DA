@@ -28,6 +28,20 @@ for (const file of pages) {
   assert(html.includes('analytics.js?v=20260903-1'), file + ': analytics script');
 }
 
+for (const file of ['index.html', 'html/pricing.html']) {
+  const html = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const home = file === 'index.html';
+  const wrapper = home ? 'menu-row' : 'package-card';
+  const title = home ? /<div class="menu-title">([^<]+)<\/div>/ : /<h3>([^<]+)<\/h3>/;
+  const articles = [...html.matchAll(/<article\b[^>]*class="([^"]*)"[^>]*>([\s\S]*?)<\/article>/g)];
+  const packages = articles.filter(([, classes]) => classes.split(/\s+/).includes(wrapper));
+  assert.strictEqual(packages.length, 4, file + ': package wrappers');
+  for (const [, , body] of packages) {
+    assert(body.match(title)?.[1].trim(), file + ': missing package title');
+    assert.strictEqual(bookingLinks(body), 1, file + ': one Square link per package');
+  }
+}
+
 assert(!/FormData|querySelector\([^)]*(?:email|number|carDetails|hearAbout|message)/.test(source),
   'analytics does not inspect form fields');
 
@@ -93,6 +107,19 @@ assert.strictEqual(bookingEvent[1], 'book_now_click');
 assert.deepStrictEqual(JSON.parse(JSON.stringify(bookingEvent[2])), {
   page_path: '/', placement: 'header', booking_provider: 'square',
 });
+
+const disableKey = 'ga-disable-G-9N49QPVB24';
+const layer = undecided.context.dataLayer;
+panel.decline.listeners.click();
+assert.strictEqual(undecided.context[disableKey], true);
+assert.deepStrictEqual(Array.from(layer.at(-1)).slice(0, 2), ['consent', 'update']);
+assert.strictEqual(layer.at(-1)[2].analytics_storage, 'denied');
+panel.accept.listeners.click();
+assert.strictEqual(undecided.context[disableKey], false);
+assert.deepStrictEqual(Array.from(layer.at(-1)).slice(0, 2), ['consent', 'update']);
+assert.strictEqual(layer.at(-1)[2].analytics_storage, 'granted');
+assert.strictEqual(undecided.appendedScripts.length, 1);
+assert.strictEqual(layer.filter(entry => entry[0] === 'config').length, 1);
 
 const declined = run('declined');
 assert.strictEqual(declined.appendedScripts.length, 0, 'saved decline stays off');

@@ -52,3 +52,17 @@ fallback links, which require analytics JavaScript to run. Tests cover 320, 390,
 768 and 1280px, including mobile and desktop comparisons of the new notice.
 The data layer proves enqueueing only. Delivery, account settings, completion
 and revenue are unverified. No provider, destination or account changes.
+
+### Consent recovery follow-up
+
+In javascript/analytics.js, disable the loaded Google tag on withdrawal and
+restore analytics storage on same-page acceptance without a second config.
+In tests/analytics.cjs, check both transitions, one script and config, and the
+actual package wrappers, titles and links on Home and Pricing. Keep destinations,
+contact details, presentation and account settings unchanged.
+
+Verified with intercepted Chrome traffic at all four widths across seven pages.
+Withdrawal set the [Google tag opt-out flag](https://developers.google.com/tag-platform/security/guides/privacy)
+and queued denied. Reacceptance cleared the flag, queued granted and restored
+one event per click with a single config. All four Node checks passed. In-memory
+renames of menu-row, menu-title and package-card each failed the markup check.

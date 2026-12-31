@@ -2,6 +2,7 @@
   'use strict';
 
   const measurementId = 'G-9N49QPVB24';
+  const disableKey = `ga-disable-${measurementId}`;
   const preferenceKey = 'da_analytics_consent_v1';
   const approvedHosts = new Set([
     'doubleadetailing.netlify.app',
@@ -38,7 +39,12 @@
 
   function loadAnalytics() {
     enabled = true;
-    if (!production || loaded) return;
+    if (!production) return;
+    if (loaded) {
+      window[disableKey] = false;
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+      return;
+    }
     loaded = true;
     window.dataLayer = window.dataLayer || [];
     gtag('consent', 'default', {
@@ -62,6 +68,7 @@
 
   function disableAnalytics() {
     enabled = false;
+    if (loaded) window[disableKey] = true;
     if (loaded && window.dataLayer) {
       gtag('consent', 'update', { analytics_storage: 'denied' });
     }
