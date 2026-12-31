@@ -234,7 +234,7 @@ class SiteHeader extends HTMLElement {
           <a href="mailto:doubleadetailing@gmail.com">doubleadetailing@gmail.com</a>
           <span aria-hidden="true">|</span>
           <span aria-hidden="true">☎</span>
-          <a href="tel:7144780556">714-478-0556</a>
+          <a href="tel:+17144780556">714-478-0556</a>
         </div>
         <nav class="main-nav" aria-label="Primary navigation">
           <a class="logo" href="${basePath}index.html" aria-label="Double A Detailing home">

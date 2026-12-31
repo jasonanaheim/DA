@@ -1,5 +1,14 @@
 # Site-wide product requirements
 
+## Owner-confirmed contact details · 2026-12-31
+
+The owner confirmed 714-478-0556 as the only business number. All seven pages
+and javascript/site-header.js now link it to `tel:+17144780556`. The booking
+footer now links to `mailto:doubleadetailing@gmail.com`. No other malformed
+email links were found. tests/seo.cjs checks numbers and destinations.
+Rendered links were verified at 390px and 1280px without placing calls or
+sending email. Booking destinations, analytics and page layouts are unchanged.
+
 Baseline: 2026-09-02. Read [README.md](README.md) for status semantics, gaps, and approval workflow.
 
 ## Purpose, target customer, and business goal
