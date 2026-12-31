@@ -2,6 +2,7 @@
   'use strict';
 
   const measurementId = 'G-9N49QPVB24';
+  const disableKey = `ga-disable-${measurementId}`;
   const preferenceKey = 'da_analytics_consent_v1';
   const approvedHosts = new Set([
     'doubleadetailing.netlify.app',
@@ -12,22 +13,31 @@
   let enabled = false;
   let loaded = false;
   let panel;
+  let pageChoice;
 
   function preference() {
+    if (pageChoice) return pageChoice;
     try { return localStorage.getItem(preferenceKey); } catch (_) { return null; }
   }
 
   function savePreference(value) {
-    try { localStorage.setItem(preferenceKey, value); } catch (_) { /* Choice applies for this page only. */ }
+    try {
+      localStorage.setItem(preferenceKey, value);
+      pageChoice = undefined;
+    } catch (_) {
+      pageChoice = value;
+    }
   }
 
   function pagePath() {
     const path = location.pathname.replace(/\/index\.html$/, '/') || '/';
     const known = new Set([
       '/', '/html/pricing.html', '/html/gallery.html', '/html/aboutus.html',
-      '/html/contact.html', '/html/faq.html',
+      '/html/contact.html', '/html/faq.html', '/html/booknow.html',
     ]);
-    return known.has(path) ? path : '/';
+    if (known.has(path)) return path;
+    const alias = path.replace(/\/$/, '') + '.html';
+    return known.has(alias) ? alias : '/';
   }
 
   function gtag() {
@@ -36,7 +46,12 @@
 
   function loadAnalytics() {
     enabled = true;
-    if (!production || loaded) return;
+    if (!production) return;
+    if (loaded) {
+      window[disableKey] = false;
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+      return;
+    }
     loaded = true;
     window.dataLayer = window.dataLayer || [];
     gtag('consent', 'default', {
@@ -60,12 +75,15 @@
 
   function disableAnalytics() {
     enabled = false;
+    if (loaded) window[disableKey] = true;
     if (loaded && window.dataLayer) {
       gtag('consent', 'update', { analytics_storage: 'denied' });
     }
   }
 
   function track(name, properties = {}) {
+    // Storage events are asynchronous. Respect a withdrawal even before delivery.
+    if (enabled && preference() !== 'accepted') disableAnalytics();
     if (!enabled || !loaded || !window.dataLayer) return;
     try {
       gtag('event', name, { page_path: pagePath(), ...properties });
@@ -74,6 +92,8 @@
 
   window.daAnalytics = Object.freeze({ track });
 
+  const packageSelector = '.menu-row, .package-card';
+
   function placement(anchor, path) {
     if (path.some(node => node && node.tagName === 'SITE-HEADER')) return 'header';
     if (anchor.closest('.site-nav-fallback')) return 'fallback';
@@ -81,7 +101,7 @@
     if (anchor.closest('#sticky-cta')) return 'sticky';
     if (anchor.closest('.hero, .hero-buttons')) return 'hero';
     if (anchor.closest('.step')) return 'process';
-    if (anchor.closest('.menu-item, .package-card')) return 'package';
+    if (anchor.closest(packageSelector)) return 'package';
     if (anchor.closest('.final-cta, .about-cta, .gallery-cta, .number')) return 'final';
     return 'body';
   }
@@ -93,8 +113,8 @@
     const href = anchor.getAttribute('href') || '';
     const where = placement(anchor, path);
     if (href === 'https://book.squareup.com/appointments/44gms204616cty/location/LER7N49PR71JM/services') {
-      const card = anchor.closest('.menu-item, .package-card');
-      const heading = card && card.querySelector('h3');
+      const card = anchor.closest(packageSelector);
+      const heading = card && card.querySelector('.menu-title, h3');
       const properties = { placement: where, booking_provider: 'square' };
       if (heading) properties.package_key = heading.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
       track('book_now_click', properties);
@@ -131,6 +151,18 @@
     document.body.append(button);
   }
 
+  function syncConsent() {
+    const saved = preference();
+    if (saved === 'accepted' && !enabled) loadAnalytics();
+    if (saved !== 'accepted' && enabled) disableAnalytics();
+    if (saved === 'accepted' || saved === 'declined') {
+      closePanel();
+      renderChoicesButton();
+    } else {
+      panel.hidden = false;
+    }
+  }
+
   function renderConsent() {
     panel = document.createElement('section');
     panel.className = 'analytics-consent';
@@ -139,9 +171,22 @@
     panel.querySelector('.analytics-consent__accept').addEventListener('click', () => choose('accepted'));
     panel.querySelector('.analytics-consent__decline').addEventListener('click', () => choose('declined'));
     document.body.append(panel);
-    const saved = preference();
-    if (saved === 'accepted') { loadAnalytics(); closePanel(); renderChoicesButton(); }
-    else if (saved === 'declined') { disableAnalytics(); closePanel(); renderChoicesButton(); }
+    syncConsent();
+    if (document.querySelector('.bookNowContainer') && window.ResizeObserver) {
+      new ResizeObserver(() => {
+        if (panel.hidden) return;
+        const space = panel.offsetHeight + parseFloat(getComputedStyle(panel).bottom) + 12;
+        document.documentElement.style.setProperty('--booking-consent-space', space + 'px');
+      }).observe(panel);
+    }
+    window.addEventListener('storage', event => {
+      if (event.key !== preferenceKey && event.key !== null) return;
+      pageChoice = undefined;
+      syncConsent();
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) syncConsent();
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderConsent, { once: true });
